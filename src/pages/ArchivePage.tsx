@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Trash2, Download, Upload, Eye } from 'lucide-react'
+import { ArrowLeft, Trash2, Download, Upload, Eye, ImageOff } from 'lucide-react'
 import PageWrapper from '@/components/PageWrapper'
 import Tape from '@/components/Tape'
 import { useAppStore } from '@/store/useAppStore'
@@ -13,6 +13,18 @@ const categoryColors: Record<StreetCategory, string> = {
   '小广告': 'bg-electric-teal',
   '方言标语': 'bg-alley-green text-white',
   '其他': 'bg-earth-brown text-white',
+}
+
+const PLACEHOLDER_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect fill="#F5E6C8" width="400" height="400"/><text x="200" y="210" text-anchor="middle" font-size="60" fill="#999">📷</text><text x="200" y="260" text-anchor="middle" font-size="16" fill="#999">暂无图片</text></svg>'
+)
+
+function getCategoryColor(category: StreetCategory | string): string {
+  return categoryColors[category as StreetCategory] || categoryColors['其他']
+}
+
+function isValidCategory(cat: string): cat is StreetCategory {
+  return ['招牌', '涂鸦', '小广告', '方言标语', '其他'].includes(cat)
 }
 
 export default function ArchivePage() {
@@ -150,15 +162,25 @@ export default function ArchivePage() {
             >
               <Tape color="yellow" rotate={-4} width={60} className="top-0 left-4" />
 
-              <div className="relative aspect-square overflow-hidden">
-                <img
-                  src={archive.imageUrl}
-                  alt={archive.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
+              <div className="relative aspect-square overflow-hidden bg-wall-cream">
+                {archive.imageUrl ? (
+                  <img
+                    src={archive.imageUrl}
+                    alt={archive.title || '未命名档案'}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    onError={(e) => {
+                      ;(e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-ink-black/40">
+                    <ImageOff size={48} />
+                    <span className="mt-2 text-sm">暂无图片</span>
+                  </div>
+                )}
                 <div className="absolute top-2 right-2">
-                  <span className={`inline-block px-2 py-1 text-xs font-bold border-2 border-ink-black ${categoryColors[archive.category]}`}>
-                    {archive.category}
+                  <span className={`inline-block px-2 py-1 text-xs font-bold border-2 border-ink-black ${getCategoryColor(archive.category)}`}>
+                    {isValidCategory(archive.category) ? archive.category : '其他'}
                   </span>
                 </div>
                 <div className="absolute inset-0 bg-ink-black/0 group-hover:bg-ink-black/20 transition-colors flex items-center justify-center gap-2">
@@ -185,13 +207,17 @@ export default function ArchivePage() {
               </div>
 
               <div className="p-4">
-                <h3 className="handwritten text-xl text-ink-black mb-2">{archive.title}</h3>
+                <h3 className="handwritten text-xl text-ink-black mb-2">
+                  {archive.title || '未命名档案'}
+                </h3>
                 <p className="text-sm text-ink-black/70 line-clamp-3 leading-relaxed">
-                  {archive.story}
+                  {archive.story || <span className="italic text-ink-black/40">（暂无故事内容）</span>}
                 </p>
                 <div className="flex items-center justify-between mt-3">
                   <p className="text-xs text-ink-black/40">
-                    {new Date(archive.createdAt).toLocaleDateString('zh-CN')}
+                    {typeof archive.createdAt === 'number'
+                      ? new Date(archive.createdAt).toLocaleDateString('zh-CN')
+                      : '未知日期'}
                   </p>
                   {archive.notes && archive.notes.length > 0 && (
                     <span className="text-xs bg-neon-orange/20 text-neon-orange px-2 py-0.5 border border-neon-orange/50">

@@ -9,8 +9,57 @@ import type {
   PackedItem,
   PrivateNote,
   BreadcrumbItem,
+  StreetCategory,
 } from '@/types'
 import { cityStories as initialCityStories } from '@/data/cityStories'
+
+const VALID_CATEGORIES: StreetCategory[] = ['招牌', '涂鸦', '小广告', '方言标语', '其他']
+
+function normalizeCategory(category: unknown): StreetCategory {
+  if (typeof category === 'string' && VALID_CATEGORIES.includes(category as StreetCategory)) {
+    return category as StreetCategory
+  }
+  return '其他'
+}
+
+function normalizeArchive(raw: Record<string, unknown>): StreetArchive {
+  return {
+    id: typeof raw.id === 'string' ? raw.id : `archive-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : '',
+    title: typeof raw.title === 'string' ? raw.title : '未命名档案',
+    category: normalizeCategory(raw.category),
+    story: typeof raw.story === 'string' ? raw.story : '',
+    elements: Array.isArray(raw.elements)
+      ? raw.elements
+          .filter((e) => e && typeof e === 'object')
+          .map((e: Record<string, unknown>) => ({
+            label: typeof e.label === 'string' ? e.label : '未命名元素',
+            x: typeof e.x === 'number' ? e.x : 50,
+            y: typeof e.y === 'number' ? e.y : 50,
+          }))
+      : [],
+    keywords: Array.isArray(raw.keywords)
+      ? raw.keywords.filter((k) => typeof k === 'string')
+      : [],
+    notes: Array.isArray(raw.notes)
+      ? raw.notes
+          .filter((n) => n && typeof n === 'object')
+          .map((n: Record<string, unknown>) => ({
+            id: typeof n.id === 'string' ? n.id : `note-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            content: typeof n.content === 'string' ? n.content : '',
+            createdAt: typeof n.createdAt === 'number' ? n.createdAt : Date.now(),
+          }))
+      : [],
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
+  }
+}
+
+function normalizeArchivesList(archives: unknown): StreetArchive[] {
+  if (!Array.isArray(archives)) return []
+  return archives
+    .filter((a) => a && typeof a === 'object')
+    .map((a) => normalizeArchive(a as Record<string, unknown>))
+}
 
 interface AppState {
   profile: UserProfile
@@ -131,20 +180,33 @@ export const useAppStore = create<AppState>()(
       importData: (dataString) => {
         try {
           const data = JSON.parse(dataString)
-          if (!data.version || !data.archives) {
+          if (!data || typeof data !== 'object') {
             return { success: false, message: '无效的数据格式' }
           }
+          const normalizedArchives = normalizeArchivesList(data.archives)
+          const hasValidData = Array.isArray(data.archives) || data.profile || data.movingRecords
+          if (!hasValidData) {
+            return { success: false, message: '未找到有效的档案数据' }
+          }
           set({
-            profile: data.profile || get().profile,
-            archives: data.archives || [],
-            movingRecords: data.movingRecords || [],
-            currentPackingItems: data.currentPackingItems || [],
-            cityStories: data.cityStories || initialCityStories,
-            identityCards: data.identityCards || [],
+            profile: data.profile && typeof data.profile === 'object'
+              ? {
+                  nickname: typeof data.profile.nickname === 'string' ? data.profile.nickname : '流动少年',
+                  avatar: typeof data.profile.avatar === 'string' ? data.profile.avatar : '🧑',
+                }
+              : get().profile,
+            archives: normalizedArchives,
+            movingRecords: Array.isArray(data.movingRecords) ? data.movingRecords : [],
+            currentPackingItems: Array.isArray(data.currentPackingItems) ? data.currentPackingItems : [],
+            cityStories: Array.isArray(data.cityStories) ? data.cityStories : initialCityStories,
+            identityCards: Array.isArray(data.identityCards) ? data.identityCards : [],
           })
-          return { success: true, message: '导入成功' }
+          return {
+            success: true,
+            message: `导入成功，共恢复 ${normalizedArchives.length} 个档案`,
+          }
         } catch (e) {
-          return { success: false, message: '数据解析失败' }
+          return { success: false, message: '数据解析失败，请检查文件格式' }
         }
       },
     }),
@@ -163,25 +225,20 @@ export const useAppStore = create<AppState>()(
             state = state.state as Record<string, unknown>
           }
 
-          if (version === 0) {
-            if (Array.isArray(state.archives)) {
-              state.archives = (state.archives as Record<string, unknown>[]).map((archive) => ({
-                ...archive,
-                keywords: Array.isArray(archive.keywords) ? archive.keywords : [],
-                notes: Array.isArray(archive.notes) ? archive.notes : [],
-              }))
-            }
-          }
+          state.archives = normalizeArchivesList(state.archives)
 
           if (!Array.isArray(state.breadcrumbs)) {
             state.breadcrumbs = []
           }
 
-          if (!state.profile) {
+          if (!state.profile || typeof state.profile !== 'object') {
             state.profile = { nickname: '流动少年', avatar: '🧑' }
-          }
-          if (!Array.isArray(state.archives)) {
-            state.archives = []
+          } else {
+            const p = state.profile as Record<string, unknown>
+            state.profile = {
+              nickname: typeof p.nickname === 'string' ? p.nickname : '流动少年',
+              avatar: typeof p.avatar === 'string' ? p.avatar : '🧑',
+            }
           }
           if (!Array.isArray(state.movingRecords)) {
             state.movingRecords = []
@@ -190,7 +247,7 @@ export const useAppStore = create<AppState>()(
             state.currentPackingItems = []
           }
           if (!Array.isArray(state.cityStories)) {
-            state.cityStories = []
+            state.cityStories = initialCityStories
           }
           if (!Array.isArray(state.identityCards)) {
             state.identityCards = []

@@ -14,6 +14,7 @@ import {
   X,
   MessageSquare,
   Home,
+  ImageOff,
 } from 'lucide-react'
 import PageWrapper from '@/components/PageWrapper'
 import Tape from '@/components/Tape'
@@ -27,6 +28,14 @@ const categoryColors: Record<StreetCategory, string> = {
   '方言标语': 'bg-alley-green text-white',
   '其他': 'bg-earth-brown text-white',
 }
+
+function getCategoryColor(category: StreetCategory | string): string {
+  return categoryColors[category as StreetCategory] || categoryColors['其他']
+}
+
+const PLACEHOLDER_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect fill="#F5E6C8" width="400" height="400"/><text x="200" y="210" text-anchor="middle" font-size="60" fill="#999">📷</text><text x="200" y="260" text-anchor="middle" font-size="16" fill="#999">暂无图片</text></svg>'
+)
 
 export default function ArchiveDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -261,12 +270,22 @@ export default function ArchiveDetailPage() {
             <Tape color="yellow" rotate={-4} width={70} className="top-0 left-6" />
             <Tape color="pink" rotate={5} width={60} className="top-0 right-6" />
 
-            <div className="relative">
-              <img
-                src={archive.imageUrl}
-                alt={archive.title}
-                className="w-full aspect-square object-cover"
-              />
+            <div className="relative bg-wall-cream">
+              {archive.imageUrl ? (
+                <img
+                  src={archive.imageUrl}
+                  alt={archive.title || '未命名档案'}
+                  className="w-full aspect-square object-cover"
+                  onError={(e) => {
+                    ;(e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE
+                  }}
+                />
+              ) : (
+                <div className="w-full aspect-square flex flex-col items-center justify-center text-ink-black/40">
+                  <ImageOff size={64} />
+                  <span className="mt-3">暂无图片</span>
+                </div>
+              )}
 
               {archive.elements.map((el, i) => (
                 <motion.div
@@ -319,7 +338,7 @@ export default function ArchiveDetailPage() {
             <Tape color="teal" rotate={-3} width={70} className="top-0 left-1/2 -translate-x-1/2" />
             <div className="pt-4">
               <div className="flex items-center gap-3 mb-4 flex-wrap">
-                <span className={`inline-block px-3 py-1 font-bold text-sm border-3 border-ink-black ${categoryColors[archive.category]}`}>
+                <span className={`inline-block px-3 py-1 font-bold text-sm border-3 border-ink-black ${getCategoryColor(archive.category)}`}>
                   {archive.category}
                 </span>
                 <span className="text-ink-black/50 text-sm">
@@ -337,9 +356,15 @@ export default function ArchiveDetailPage() {
                   <BookOpen size={18} className="text-neon-orange" />
                   完整故事
                 </h4>
-                <p className="text-ink-black/80 leading-relaxed whitespace-pre-wrap">
-                  {archive.story}
-                </p>
+                {archive.story && archive.story.trim() ? (
+                  <p className="text-ink-black/80 leading-relaxed whitespace-pre-wrap">
+                    {archive.story}
+                  </p>
+                ) : (
+                  <p className="text-ink-black/40 italic">
+                    （暂无故事内容）
+                  </p>
+                )}
               </div>
 
               <div className="bg-white/50 border-2 border-dashed border-ink-black/30 p-4">
@@ -348,11 +373,15 @@ export default function ArchiveDetailPage() {
                   识别到的元素
                 </h4>
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {archive.elements.map((el, i) => (
-                    <span key={i} className="text-sm bg-white px-3 py-1 border-2 border-ink-black/50">
-                      {i + 1}. {el.label}
-                    </span>
-                  ))}
+                  {archive.elements.length > 0 ? (
+                    archive.elements.map((el, i) => (
+                      <span key={i} className="text-sm bg-white px-3 py-1 border-2 border-ink-black/50">
+                        {i + 1}. {el.label}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-ink-black/40 italic">（暂无元素标记）</span>
+                  )}
                 </div>
 
                 <h4 className="font-bold text-ink-black mb-3 flex items-center gap-2">
@@ -360,11 +389,15 @@ export default function ArchiveDetailPage() {
                   关键词
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {archive.keywords.map((keyword, i) => (
-                    <span key={i} className="text-sm bg-electric-teal/20 px-3 py-1 border-2 border-electric-teal/50">
-                      #{keyword}
-                    </span>
-                  ))}
+                  {archive.keywords.length > 0 ? (
+                    archive.keywords.map((keyword, i) => (
+                      <span key={i} className="text-sm bg-electric-teal/20 px-3 py-1 border-2 border-electric-teal/50">
+                        #{keyword}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-ink-black/40 italic">（暂无关键词）</span>
+                  )}
                 </div>
               </div>
             </div>
