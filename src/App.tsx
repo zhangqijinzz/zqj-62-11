@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import HomePage from './pages/HomePage'
 import ScannerPage from './pages/ScannerPage'
 import ArchivePage from './pages/ArchivePage'
+import ArchiveDetailPage from './pages/ArchiveDetailPage'
 import PackingPage from './pages/PackingPage'
 import TimelinePage from './pages/TimelinePage'
 import ParkourPage from './pages/ParkourPage'
@@ -20,6 +21,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/scanner" element={<ScannerPage />} />
           <Route path="/scanner/archive" element={<ArchivePage />} />
+          <Route path="/scanner/archive/:id" element={<ArchiveDetailPage />} />
           <Route path="/packing" element={<PackingPage />} />
           <Route path="/packing/timeline" element={<TimelinePage />} />
           <Route path="/parkour" element={<ParkourPage />} />

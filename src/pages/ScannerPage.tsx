@@ -51,6 +51,8 @@ export default function ScannerPage() {
         category: randomElement.category,
         story: randomElement.templateStory,
         elements,
+        keywords: randomElement.keywords,
+        notes: [],
         createdAt: Date.now(),
       }
 

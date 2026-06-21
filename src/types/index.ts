@@ -8,6 +8,12 @@ export interface StreetElement {
   templateStory: string
 }
 
+export interface PrivateNote {
+  id: string
+  content: string
+  createdAt: number
+}
+
 export interface StreetArchive {
   id: string
   imageUrl: string
@@ -15,7 +21,14 @@ export interface StreetArchive {
   category: StreetCategory
   story: string
   elements: { label: string; x: number; y: number }[]
+  keywords: string[]
+  notes: PrivateNote[]
   createdAt: number
+}
+
+export interface BreadcrumbItem {
+  archiveId: string
+  title: string
 }
 
 export type ItemCategory = '家具' | '衣物' | '文具' | '玩具' | '纪念品' | '厨房用品'
